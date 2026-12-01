@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Navy (government, trust) as primary, Solomon Islands green as
+ * accent, and a gold highlight taken from the national flag.
+ */
+:root {
+  --background: #f5f7fa;
+  --surface: #ffffff;
+  --surface-muted: #eef2f7;
+  --foreground: #0f1c2e;
+  --muted: #5b6b80;
+  --border: #dbe2eb;
+  --primary: #0b3a6b;
+  --primary-hover: #082c52;
+  --primary-soft: #e6eef8;
+  --accent: #1f7a4d;
+  --accent-soft: #e5f4ec;
+  --gold: #e6b800;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning: #a15c00;
+  --warning-soft: #fff4e0;
+  --ring: #2f6fb3;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Keep money amounts ("SBD 11,999.00") on one line in tables and summaries. */
+td.tabular-nums,
+dd.tabular-nums {
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
