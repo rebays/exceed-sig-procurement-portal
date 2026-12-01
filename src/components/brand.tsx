@@ -1,38 +1,55 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Square logo mark: navy tile with the Solomon Islands flag diagonal. */
+/** Exceed "X" mark — used where space is tight (collapsed sidebar, mobile). */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={cn("size-9 shrink-0", className)} aria-hidden>
-      <rect width="40" height="40" rx="10" fill="#0b3a6b" />
-      <path d="M0 40 L40 0 L40 6 L6 40 Z" fill="#e6b800" />
-      <path d="M6 40 L40 6 L40 30 Q40 40 30 40 Z" fill="#1f7a4d" />
-      <text x="8" y="22" fontSize="13" fontWeight="700" fill="#ffffff" fontFamily="system-ui, sans-serif">
-        Ex
-      </text>
-    </svg>
+    <Image
+      src="/brand/exceed-icon.png"
+      alt="Exceed"
+      width={256}
+      height={256}
+      className={cn("size-9 shrink-0 object-contain", className)}
+      priority
+    />
   );
 }
 
-/** Portal wordmark: Exceed Enterprise × SIG ICT Services. */
+/**
+ * Portal wordmark: the Exceed logo with the portal name underneath.
+ * `compact` shows just the X mark; `inverted` is for dark brand panels.
+ */
 export function BrandMark({
   className,
   inverted = false,
   compact = false,
+  size = "md",
 }: {
   className?: string;
   inverted?: boolean;
   compact?: boolean;
+  size?: "md" | "lg";
 }) {
+  if (compact) return <LogoMark className={className} />;
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark />
-      {!compact && (
-        <div className="min-w-0 leading-tight">
-          <p className={cn("truncate text-sm font-semibold", inverted ? "text-white" : "text-foreground")}>SIG ICT Procurement</p>
-          <p className={cn("truncate text-xs", inverted ? "text-white/75" : "text-muted")}>by Exceed Enterprise Limited</p>
-        </div>
-      )}
+    <div className={cn("flex min-w-0 flex-col justify-center gap-1", className)}>
+      <Image
+        src="/brand/exceed-logo.png"
+        alt="Exceed"
+        width={720}
+        height={149}
+        className={cn("w-auto max-w-full object-contain object-left", size === "lg" ? "h-9" : "h-6")}
+        priority
+      />
+      <p
+        className={cn(
+          "truncate font-medium uppercase tracking-[0.12em]",
+          size === "lg" ? "text-xs" : "text-[11px]",
+          inverted ? "text-white/75" : "text-muted",
+        )}
+      >
+        SIG ICT Procurement
+      </p>
     </div>
   );
 }

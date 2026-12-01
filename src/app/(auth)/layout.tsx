@@ -4,7 +4,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-brand-hero p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <BrandMark inverted />
+        <BrandMark inverted size="lg" />
         <div className="relative z-10 max-w-md">
           <h2 className="text-3xl font-semibold leading-tight">ICT e-Catalogue &amp; Procurement Portal</h2>
           <p className="mt-4 text-white/80">

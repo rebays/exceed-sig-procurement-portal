@@ -20,6 +20,7 @@ type Row = [label: string, value: string];
 
 /** Shared branded layout: inline styles only (email clients ignore <style>). */
 function layout(opts: {
+  appUrl: string;
   heading: string;
   intro: string;
   rows: Row[];
@@ -42,9 +43,9 @@ function layout(opts: {
 
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f3f6fa;font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dde4ed;border-radius:14px;overflow:hidden">
-<tr><td style="background:#0b3a6b;padding:18px 24px;color:#ffffff">
-<div style="font-size:15px;font-weight:700">SIG ICT Procurement</div>
-<div style="font-size:12px;color:#c9dbef">Exceed Enterprise Limited</div>
+<tr><td style="background:#ffffff;padding:20px 24px 16px">
+<img src="${escapeHtml(opts.appUrl)}/brand/exceed-logo.png" width="130" height="27" alt="Exceed" style="display:block;border:0;height:27px;width:130px">
+<div style="margin-top:6px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#5b6b80">SIG ICT Procurement</div>
 </td></tr>
 <tr><td style="height:4px;background:linear-gradient(90deg,#1f7a4d,#e6b800)"></td></tr>
 <tr><td style="padding:24px">
@@ -88,6 +89,7 @@ export function quoteSubmittedEmail(p: {
   justification: string | null;
 }): RenderedEmail {
   const body = layout({
+    appUrl: p.appUrl,
     heading: `Quote ${p.reference} needs your approval`,
     intro: `${p.requesterName} has submitted a quotation for internal procurement approval.`,
     rows: [
@@ -113,6 +115,7 @@ export function quoteDecidedEmail(p: {
   comment: string | null;
 }): RenderedEmail {
   const body = layout({
+    appUrl: p.appUrl,
     heading: p.approved ? `Quote ${p.reference} was approved` : `Quote ${p.reference} was rejected`,
     intro: p.approved
       ? `${p.deciderName} approved your quotation. You can now submit it to Exceed as a purchase order.`
@@ -146,6 +149,7 @@ export function orderSubmittedEmail(p: {
   notes: string | null;
 }): RenderedEmail {
   const body = layout({
+    appUrl: p.appUrl,
     heading: `New purchase order ${p.reference}`,
     intro: `${p.requesterName} has submitted an approved quotation as a purchase order. Please start processing it.`,
     rows: [
@@ -190,6 +194,7 @@ export function orderStatusEmail(p: {
   if (p.status === "ORDERED_FROM_SUPPLIER" && p.supplierRef) rows.push(["Supplier reference", p.supplierRef]);
   if (p.status === "SHIPPED" && p.trackingRef) rows.push(["Tracking", p.trackingRef]);
   const body = layout({
+    appUrl: p.appUrl,
     heading: `Order ${p.reference}: ${label}`,
     intro: STATUS_INTRO[p.status],
     rows,

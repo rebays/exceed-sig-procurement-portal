@@ -1,4 +1,16 @@
-import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+
+/**
+ * Exceed logo (480×99 PNG) from /public, passed to react-pdf as raw data:
+ * file paths aren't resolved reliably (e.g. Windows drive letters).
+ */
+let logoData: Buffer | null = null;
+function logo(): { data: Buffer; format: "png" } {
+  logoData ??= readFileSync(path.join(process.cwd(), "public", "brand", "exceed-logo-pdf.png"));
+  return { data: logoData, format: "png" };
+}
 
 // Wrap on whole words only (react-pdf hyphenates by default, e.g. "Depart-ment").
 Font.registerHyphenationCallback((word) => [word]);
@@ -40,7 +52,8 @@ const BORDER = "#dbe2eb";
 const s = StyleSheet.create({
   page: { padding: 40, fontSize: 9, fontFamily: "Helvetica", color: "#0f1c2e" },
   header: { flexDirection: "row", justifyContent: "space-between", borderBottom: `2 solid ${NAVY}`, paddingBottom: 12 },
-  company: { fontSize: 14, fontFamily: "Helvetica-Bold", color: NAVY },
+  company: { fontSize: 11, fontFamily: "Helvetica-Bold", color: NAVY, marginTop: 6 },
+  logo: { width: 120, height: 25 },
   muted: { color: MUTED },
   docTitle: { fontSize: 18, fontFamily: "Helvetica-Bold", color: NAVY, textAlign: "right" },
   meta: { flexDirection: "row", marginTop: 16, gap: 16 },
@@ -80,6 +93,8 @@ export function QuoteDocument({ q }: { q: QuoteDocumentData }) {
       <Page size="A4" style={s.page}>
         <View style={s.header}>
           <View>
+            {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
+            <Image style={s.logo} src={logo()} />
             <Text style={s.company}>{COMPANY.name}</Text>
             <Text style={s.muted}>{COMPANY.tagline}</Text>
             {COMPANY.address.map((l) => (
