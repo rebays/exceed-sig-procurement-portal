@@ -5,7 +5,8 @@ import { orderService } from "@/server/services/order.service";
 import { ORDER_STATUSES, ORDER_STATUS_LABEL, type OrderStatus } from "@/domain/order-state";
 import { can } from "@/domain/roles";
 import { formatMoney } from "@/domain/money";
-import { Button, Card, EmptyState, Input, PageHeader, Pagination, Table, td, th, withParams } from "@/components/ui";
+import { Truck } from "lucide-react";
+import { Button, Card, EmptyState, Input, PageHeader, Pagination, Table, td, th, tr, withParams } from "@/components/ui";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { OrderStatusBadge } from "@/components/status";
 import { formatDate, pageParam, param } from "@/lib/utils";
@@ -58,7 +59,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
           </Button>
         </form>
         {result.rows.length === 0 ? (
-          <EmptyState title="No orders found" description="Approved quotations submitted as purchase orders will appear here." />
+          <EmptyState icon={Truck} title="No orders found" description="Approved quotations submitted as purchase orders will appear here." />
         ) : (
           <Table>
             <thead>
@@ -73,7 +74,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
             </thead>
             <tbody>
               {result.rows.map((o) => (
-                <tr key={o.id} className="hover:bg-surface-muted/60">
+                <tr key={o.id} className={tr}>
                   <td className={td}>
                     <Link href={`/orders/${o.id}`} className="font-medium text-primary hover:underline">
                       {o.reference}

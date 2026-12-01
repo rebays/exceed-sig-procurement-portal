@@ -14,6 +14,8 @@ A secure web portal built by **Exceed Enterprise Limited** for the **Solomon Isl
 | Quotation generation | `QT-YYYY-NNNN` references with prices frozen at generation, a 30-day validity period (configurable), and a downloadable PDF with approval signature block. |
 | Internal approval | Approving Officers approve or reject (with a reason). Approvers can never approve their own requests. |
 | Order submission & tracking | An approved quote becomes an `ORD-YYYY-NNNN` purchase order. Exceed admins move it through Submitted → Processing → Ordered from Harvey Norman → Shipped → Delivered (or Cancelled), with a full timeline. |
+| Fast quoting | Quantity steppers on catalogue cards, a slide-out cart drawer on every page, auto-suggested quote titles, one-click **Generate & submit for approval** (or save as draft) and **Reorder** from any past quote |
+| Modern interface | Floating collapsible sidebar, Ctrl+K command palette (search products, quotes, orders), light/dark/system themes, toast notifications, approver quick-review panel, one-click "next step" order fulfilment |
 | Accountability | Append-only audit log of sign-ins, catalogue, user, settings, quote and order changes (`/admin/audit`). |
 
 ### Roles
@@ -26,7 +28,7 @@ A secure web portal built by **Exceed Enterprise Limited** for the **Solomon Isl
 
 ## Tech stack
 
-Next.js 16 (App Router, Server Actions, `proxy.ts`), React 19, TypeScript, Tailwind CSS 4, Neon Postgres with Drizzle ORM (WebSocket `Pool` driver for transactions), Auth.js v5, Zod 4, `@react-pdf/renderer`, Vitest.
+Next.js 16 (App Router, Server Actions, `proxy.ts`), React 19, TypeScript, Tailwind CSS 4, Radix UI, cmdk, sonner, next-themes, lucide icons, Neon Postgres with Drizzle ORM (WebSocket `Pool` driver for transactions), Auth.js v5, Zod 4, `@react-pdf/renderer`, Vitest.
 
 ## Getting started
 

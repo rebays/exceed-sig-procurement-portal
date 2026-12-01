@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requirePageActor } from "@/server/auth/session";
 import { orderService } from "@/server/services/order.service";
 import { orNotFound } from "@/server/page-helpers";
 import { ORDER_STATUS_LABEL } from "@/domain/order-state";
 import { formatMoney } from "@/domain/money";
-import { Alert, Card, CardHeader, LinkButton, PageHeader, Table, td, th } from "@/components/ui";
+import { CircleX, Download, FileText, History, Package, PartyPopper } from "lucide-react";
+import { Alert, BackLink, Card, CardHeader, LinkButton, PageHeader, Table, td, th } from "@/components/ui";
 import { OrderProgress, OrderStatusBadge, Timeline } from "@/components/status";
 import { TotalsPanel } from "@/components/totals";
 import { formatDateTime, param } from "@/lib/utils";
@@ -23,11 +23,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
   return (
     <>
       <PageHeader
-        eyebrow={
-          <Link href="/orders" className="hover:underline">
-            ← Orders
-          </Link>
-        }
+        eyebrow={<BackLink href="/orders">Orders</BackLink>}
         title={
           <span className="flex flex-wrap items-center gap-3">
             {order.reference} <OrderStatusBadge status={order.status} />
@@ -37,34 +33,34 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
         actions={
           <>
             <LinkButton href={`/quotes/${quote.id}`} variant="outline">
-              View quote {quote.reference}
+              <FileText aria-hidden /> Quote {quote.reference}
             </LinkButton>
             <LinkButton href={`/api/quotes/${quote.id}/pdf`} variant="outline" target="_blank" prefetch={false}>
-              Quote PDF
+              <Download aria-hidden /> PDF
             </LinkButton>
           </>
         }
       />
 
       {param(sp.created) === "1" && (
-        <Alert tone="success" className="mb-6" title="Purchase order submitted">
+        <Alert tone="success" icon={PartyPopper} className="mb-6" title="Purchase order submitted">
           Exceed Enterprise has been notified and will begin processing your order. You can track progress on this page.
         </Alert>
       )}
       {order.status === "CANCELLED" && (
-        <Alert tone="danger" className="mb-6" title="This order was cancelled">
+        <Alert tone="danger" icon={CircleX} className="mb-6" title="This order was cancelled">
           {order.events.at(-1)?.note}
         </Alert>
       )}
 
-      <Card className="mb-6 p-5">
+      <Card className="mb-6 px-5 py-4">
         <OrderProgress status={order.status} />
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Items" />
+            <CardHeader icon={Package} title="Items" />
             <Table>
               <thead>
                 <tr>
@@ -98,7 +94,7 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
           </Card>
 
           <Card>
-            <CardHeader title="Tracking history" />
+            <CardHeader icon={History} title="Tracking history" />
             <div className="p-5">
               <Timeline
                 events={order.events.map((e) => ({
@@ -114,9 +110,9 @@ export default async function OrderDetailPage({ params, searchParams }: PageProp
           </Card>
         </div>
 
-        <aside className="space-y-6">
+        <aside className="order-first space-y-6 lg:order-none">
           {nextStatuses.length > 0 && (
-            <Card className="border-primary/30">
+            <Card className="border-primary-soft-border ring-4 ring-primary-soft">
               <CardHeader title="Update fulfilment" />
               <div className="p-5">
                 <FulfilForm key={order.status} orderId={order.id} options={nextStatuses} />

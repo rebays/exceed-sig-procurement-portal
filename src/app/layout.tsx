@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 // Self-hosted fonts: the build works on networks without access to Google Fonts.
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,9 +14,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // suppressHydrationWarning: browser extensions commonly add attributes to <html>.
+    // suppressHydrationWarning: next-themes sets the theme class before hydration,
+    // and browser extensions commonly add attributes to <html>.
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`} suppressHydrationWarning>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

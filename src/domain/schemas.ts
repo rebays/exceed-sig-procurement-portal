@@ -110,6 +110,8 @@ export const generateQuoteSchema = z.object({
   title: requiredText("Title", 150),
   justification: optionalText(2000),
   costCentre: optionalText(60),
+  /** "submit" = generate and send for approval in one step (default); "draft" = save only. */
+  intent: z.enum(["submit", "draft"]).default("submit"),
 });
 export const quoteIdSchema = z.object({ quoteId: uuid });
 export const decideQuoteSchema = z.object({

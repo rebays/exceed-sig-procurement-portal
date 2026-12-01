@@ -1,25 +1,28 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // ---------- Button ----------
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "accent";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 whitespace-nowrap [&_svg]:shrink-0";
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-white hover:bg-primary-hover",
-  accent: "bg-accent text-white hover:brightness-110",
-  secondary: "bg-primary-soft text-primary hover:bg-[#d7e4f4]",
-  outline: "border border-border bg-surface text-foreground hover:bg-surface-muted",
+  primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover",
+  accent: "bg-accent text-accent-foreground shadow-sm hover:brightness-110",
+  secondary: "bg-primary-soft text-primary hover:bg-primary-soft-border/60",
+  outline: "border border-border bg-surface text-foreground shadow-sm hover:bg-surface-muted",
   ghost: "text-foreground hover:bg-surface-muted",
-  danger: "bg-danger text-white hover:brightness-110",
+  danger: "bg-danger text-danger-foreground shadow-sm hover:brightness-110",
 };
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
-  lg: "h-11 px-5 text-base",
+  sm: "h-8 px-3 text-sm [&_svg]:size-4",
+  md: "h-10 px-4 text-sm [&_svg]:size-4",
+  lg: "h-11 px-5 text-base [&_svg]:size-5",
+  icon: "size-9 [&_svg]:size-4",
 };
 
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string) {
@@ -46,39 +49,48 @@ export function LinkButton({
 
 // ---------- Form controls ----------
 const control =
-  "w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted/70 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:bg-surface-muted aria-invalid:border-danger";
+  "w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted/70 focus:border-ring focus:outline-none focus:ring-3 focus:ring-ring/20 disabled:bg-surface-muted disabled:opacity-70 aria-invalid:border-danger";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, "h-10", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cn(control, "py-2 min-h-24", className)} {...props} />;
+  return <textarea className={cn(control, "min-h-24 py-2", className)} {...props} />;
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
   return <select className={cn(control, "h-10 pr-8", className)} {...props} />;
 }
 
-export function Label({ className, ...props }: ComponentProps<"label">) {
-  return <label className={cn("mb-1.5 block text-sm font-medium text-foreground", className)} {...props} />;
-}
-
-export function Hint({ children }: { children: ReactNode }) {
-  return <p className="mt-1 text-xs text-muted">{children}</p>;
-}
-
 // ---------- Layout ----------
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-lg border border-border bg-surface shadow-sm", className)} {...props} />;
+  return <div className={cn("rounded-2xl border border-border bg-surface shadow-soft", className)} {...props} />;
 }
 
-export function CardHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+export function CardHeader({
+  title,
+  description,
+  actions,
+  icon: Icon,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  icon?: LucideIcon;
+}) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
-      <div>
-        <h2 className="text-base font-semibold">{title}</h2>
-        {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+      <div className="flex items-start gap-3">
+        {Icon && (
+          <span className="mt-0.5 flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary">
+            <Icon className="size-4" aria-hidden />
+          </span>
+        )}
+        <div>
+          <h2 className="text-base font-semibold">{title}</h2>
+          {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+        </div>
       </div>
       {actions}
     </div>
@@ -99,12 +111,22 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1 text-sm text-muted">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        {eyebrow && <div className="mb-1.5 text-sm text-muted">{eyebrow}</div>}
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
+  );
+}
+
+/** "← Back" style link used above page titles. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-1 hover:text-foreground">
+      <ChevronLeft className="size-4" aria-hidden />
+      {children}
+    </Link>
   );
 }
 
@@ -112,19 +134,40 @@ export function PageHeader({
 type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "primary";
 const tones: Record<Tone, string> = {
   neutral: "bg-surface-muted text-muted border-border",
-  info: "bg-primary-soft text-primary border-[#c9dbef]",
-  primary: "bg-primary text-white border-primary",
-  success: "bg-accent-soft text-accent border-[#bfe3cf]",
-  warning: "bg-warning-soft text-warning border-[#f5d9a8]",
-  danger: "bg-danger-soft text-danger border-[#f5c2bd]",
+  info: "bg-primary-soft text-primary border-primary-soft-border",
+  primary: "bg-primary text-primary-foreground border-primary",
+  success: "bg-accent-soft text-accent border-accent-soft-border",
+  warning: "bg-warning-soft text-warning border-warning-soft-border",
+  danger: "bg-danger-soft text-danger border-danger-soft-border",
+};
+const dots: Record<Tone, string> = {
+  neutral: "bg-muted",
+  info: "bg-primary",
+  primary: "bg-primary-foreground",
+  success: "bg-accent",
+  warning: "bg-warning",
+  danger: "bg-danger",
 };
 
-export function Badge({ tone = "neutral", className, ...props }: ComponentProps<"span"> & { tone?: Tone }) {
+export function Badge({
+  tone = "neutral",
+  dot = false,
+  className,
+  children,
+  ...props
+}: ComponentProps<"span"> & { tone?: Tone; dot?: boolean }) {
   return (
     <span
-      className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium", tones[tone], className)}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        tones[tone],
+        className,
+      )}
       {...props}
-    />
+    >
+      {dot && <span className={cn("size-1.5 rounded-full", dots[tone])} aria-hidden />}
+      {children}
+    </span>
   );
 }
 
@@ -133,44 +176,89 @@ export function Alert({
   title,
   children,
   className,
+  icon: Icon,
 }: {
   tone?: Exclude<Tone, "primary">;
   title?: ReactNode;
   children?: ReactNode;
   className?: string;
+  icon?: LucideIcon;
 }) {
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("rounded-md border px-4 py-3 text-sm", tones[tone], className)}>
-      {title && <p className="font-semibold">{title}</p>}
-      {children && <div className={cn(title && "mt-0.5")}>{children}</div>}
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn("flex gap-3 rounded-xl border px-4 py-3 text-sm", tones[tone], className)}
+    >
+      {Icon && <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />}
+      <div className="min-w-0">
+        {title && <p className="font-semibold">{title}</p>}
+        {children && <div className={cn(title && "mt-0.5", "opacity-90")}>{children}</div>}
+      </div>
     </div>
   );
 }
 
-export function EmptyState({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon: Icon,
+}: {
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+  icon?: LucideIcon;
+}) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+      {Icon && (
+        <span className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+          <Icon className="size-6" aria-hidden />
+        </span>
+      )}
       <p className="text-base font-medium">{title}</p>
       {description && <p className="mt-1 max-w-md text-sm text-muted">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
-export function Stat({ label, value, hint, href }: { label: string; value: ReactNode; hint?: ReactNode; href?: string }) {
+export function Stat({
+  label,
+  value,
+  hint,
+  href,
+  icon: Icon,
+  tone = "info",
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  href?: string;
+  icon?: LucideIcon;
+  tone?: Exclude<Tone, "primary" | "neutral">;
+}) {
   const body = (
-    <>
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
-    </>
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <p className="text-sm text-muted">{label}</p>
+        <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+        {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+      </div>
+      {Icon && (
+        <span className={cn("flex size-10 items-center justify-center rounded-xl border", tones[tone])}>
+          <Icon className="size-5" aria-hidden />
+        </span>
+      )}
+    </div>
   );
+  const cls = "block rounded-2xl border border-border bg-surface p-5 shadow-soft";
   return href ? (
-    <Link href={href} className="block rounded-lg border border-border bg-surface p-4 shadow-sm hover:border-ring/50">
+    <Link href={href} className={cn(cls, "transition hover:-translate-y-0.5 hover:border-primary-soft-border hover:shadow-float")}>
       {body}
     </Link>
   ) : (
-    <Card className="p-4">{body}</Card>
+    <div className={cls}>{body}</div>
   );
 }
 
@@ -182,10 +270,25 @@ export function Table({ className, ...props }: ComponentProps<"table">) {
     </div>
   );
 }
-export const th = "border-b border-border bg-surface-muted px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted";
+export const th =
+  "border-b border-border bg-surface-muted/60 px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-muted";
 export const td = "border-b border-border px-4 py-3 align-top";
+/** Row hover style shared by list tables. */
+export const tr = "transition-colors hover:bg-surface-muted/50";
 
 // ---------- Pagination ----------
+function PageLink({ href, children, label }: { href?: string; children: ReactNode; label: string }) {
+  return href ? (
+    <LinkButton variant="outline" size="sm" href={href} aria-label={label}>
+      {children}
+    </LinkButton>
+  ) : (
+    <Button variant="outline" size="sm" disabled aria-label={label}>
+      {children}
+    </Button>
+  );
+}
+
 export function Pagination({
   page,
   pageCount,
@@ -202,24 +305,12 @@ export function Pagination({
         Page {page} of {pageCount}
       </span>
       <div className="flex gap-2">
-        {page > 1 ? (
-          <LinkButton variant="outline" size="sm" href={hrefFor(page - 1)}>
-            Previous
-          </LinkButton>
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            Previous
-          </Button>
-        )}
-        {page < pageCount ? (
-          <LinkButton variant="outline" size="sm" href={hrefFor(page + 1)}>
-            Next
-          </LinkButton>
-        ) : (
-          <Button variant="outline" size="sm" disabled>
-            Next
-          </Button>
-        )}
+        <PageLink href={page > 1 ? hrefFor(page - 1) : undefined} label="Previous page">
+          <ChevronLeft aria-hidden /> Previous
+        </PageLink>
+        <PageLink href={page < pageCount ? hrefFor(page + 1) : undefined} label="Next page">
+          Next <ChevronRight aria-hidden />
+        </PageLink>
       </div>
     </nav>
   );
@@ -234,4 +325,45 @@ export function withParams(base: string, params: Record<string, string | number 
   }
   const qs = sp.toString();
   return qs ? `${base}?${qs}` : base;
+}
+
+/** Gold count bubble used for cart and approval counts. */
+export function CountBadge({
+  count,
+  max = 99,
+  size = "md",
+  className,
+}: {
+  count: number;
+  max?: number;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  if (count <= 0) return null;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-flex items-center justify-center rounded-full bg-brand-gold font-bold text-brand-navy tabular-nums",
+        size === "sm" ? "size-4 text-[10px]" : "min-w-5 px-1.5 py-px text-xs",
+        className,
+      )}
+    >
+      {count > max ? `${max}+` : count}
+    </span>
+  );
+}
+
+/** Keyboard shortcut hint, e.g. <Kbd>Ctrl K</Kbd>. */
+export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <kbd
+      className={cn(
+        "rounded-md border border-border bg-surface-muted px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted",
+        className,
+      )}
+    >
+      {children}
+    </kbd>
+  );
 }

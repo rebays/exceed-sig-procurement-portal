@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { AppError, type ErrorCode } from "@/domain/errors";
 import { can, type Permission } from "@/domain/roles";
@@ -19,6 +20,9 @@ type ActionOptions<R> = {
   /** Only the change-password action may run while a temporary password is in use. */
   allowPasswordChange?: boolean;
 };
+
+/** Cookie name shared with <FlashToaster> (src/components/providers.tsx). */
+const FLASH_COOKIE = "flash";
 
 type Handler<S extends z.ZodType, R> = (actor: Actor, input: z.output<S>) => Promise<R>;
 
@@ -71,7 +75,18 @@ async function run<S extends z.ZodType, R>(
     console.error("[action] unexpected error", e);
     return { ok: false, code: "INTERNAL", error: "Something went wrong. Please try again or contact support." };
   }
-  if (redirectUrl) redirect(redirectUrl);
+  if (redirectUrl) {
+    // The client never receives `result` after a redirect, so carry the
+    // success message in a short-lived cookie that <FlashToaster> displays.
+    if (result.ok && result.message) {
+      (await cookies()).set(FLASH_COOKIE, JSON.stringify({ type: "success", message: result.message }), {
+        path: "/",
+        maxAge: 15,
+        sameSite: "lax",
+      });
+    }
+    redirect(redirectUrl);
+  }
   return result;
 }
 

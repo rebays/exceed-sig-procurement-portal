@@ -5,7 +5,9 @@ import { quoteService } from "@/server/services/quote.service";
 import { QUOTE_STATUSES, QUOTE_STATUS_LABEL, type QuoteStatus } from "@/domain/quote-state";
 import { can } from "@/domain/roles";
 import { formatMoney } from "@/domain/money";
-import { Button, Card, EmptyState, Input, LinkButton, PageHeader, Pagination, Table, td, th, withParams } from "@/components/ui";
+import { FileText, Plus } from "lucide-react";
+import { Button, Card, EmptyState, Input, LinkButton, PageHeader, Pagination, Table, td, th, tr, withParams } from "@/components/ui";
+import { ReorderButton } from "@/components/quotes/reorder-button";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { QuoteStatusBadge } from "@/components/status";
 import { formatDate, pageParam, param } from "@/lib/utils";
@@ -22,6 +24,7 @@ export default async function QuotesPage({ searchParams }: PageProps<"/quotes">)
   const page = pageParam(sp.page);
 
   const result = await quoteService.list(actor, { status, q, scope, page });
+  const canReorder = can(actor.role, "cart:manage");
   const href = (o: Record<string, string | number | undefined>) =>
     withParams("/quotes", { status, q, scope: scope === "mine" ? "mine" : undefined, ...o });
 
@@ -34,7 +37,13 @@ export default async function QuotesPage({ searchParams }: PageProps<"/quotes">)
             ? "All quotations raised in the portal."
             : "Quotations you have generated for procurement approval."
         }
-        actions={can(actor.role, "cart:manage") ? <LinkButton href="/cart">New quote from cart</LinkButton> : undefined}
+        actions={
+          can(actor.role, "cart:manage") ? (
+            <LinkButton href="/catalogue">
+              <Plus aria-hidden /> New quote
+            </LinkButton>
+          ) : undefined
+        }
       />
 
       <Card>
@@ -60,7 +69,7 @@ export default async function QuotesPage({ searchParams }: PageProps<"/quotes">)
         </form>
 
         {result.rows.length === 0 ? (
-          <EmptyState title="No quotations found" description="Generate a quote from your cart to get started." />
+          <EmptyState icon={FileText} title="No quotations found" description="Generate a quote from your cart to get started." />
         ) : (
           <Table>
             <thead>
@@ -71,11 +80,16 @@ export default async function QuotesPage({ searchParams }: PageProps<"/quotes">)
                 <th className={th}>Valid until</th>
                 <th className={th}>Status</th>
                 <th className={`${th} text-right`}>Total (incl. GST)</th>
+                {canReorder && (
+                  <th className={th}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
               {result.rows.map((r) => (
-                <tr key={r.id} className="hover:bg-surface-muted/60">
+                <tr key={r.id} className={tr}>
                   <td className={td}>
                     <Link href={`/quotes/${r.id}`} className="font-medium text-primary hover:underline">
                       {r.reference}
@@ -94,6 +108,11 @@ export default async function QuotesPage({ searchParams }: PageProps<"/quotes">)
                     <QuoteStatusBadge status={r.displayStatus} />
                   </td>
                   <td className={`${td} text-right tabular-nums`}>{formatMoney(r.totalCents)}</td>
+                  {canReorder && (
+                    <td className={`${td} text-right`}>
+                      <ReorderButton quoteId={r.id} variant="ghost" />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

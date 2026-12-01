@@ -8,7 +8,7 @@ import { formatMoney } from "@/domain/money";
 import { Card, LinkButton, PageHeader } from "@/components/ui";
 import { ProductImage } from "@/components/product-image";
 import { AvailabilityBadge } from "@/components/status";
-import { AddToCartWithQuantity } from "@/components/catalogue/add-to-cart";
+import { AddToCart } from "@/components/catalogue/add-to-cart";
 
 export const metadata: Metadata = { title: "Product" };
 
@@ -44,7 +44,7 @@ export default async function ProductPage({ params }: PageProps<"/catalogue/[slu
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <Card className="p-4">
-          <ProductImage src={product.imageUrl} alt={product.name} className="h-80" />
+          <ProductImage src={product.imageUrl} alt={product.name} className="h-80 rounded-xl" />
         </Card>
 
         <Card className="p-5">
@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: PageProps<"/catalogue/[slu
           {product.shortDescription && <p className="mt-4 text-sm">{product.shortDescription}</p>}
           {can(actor.role, "cart:manage") && (
             <div className="mt-5 border-t border-border pt-5">
-              <AddToCartWithQuantity productId={product.id} disabled={product.availability === "OUT_OF_STOCK"} />
+              <AddToCart productId={product.id} productName={product.name} size="lg" disabled={product.availability === "OUT_OF_STOCK"} />
             </div>
           )}
           <p className="mt-5 text-xs text-muted">

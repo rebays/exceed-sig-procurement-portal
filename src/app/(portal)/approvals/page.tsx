@@ -3,7 +3,9 @@ import Link from "next/link";
 import { requirePagePermission } from "@/server/auth/session";
 import { quoteService } from "@/server/services/quote.service";
 import { formatMoney } from "@/domain/money";
-import { Badge, Card, EmptyState, LinkButton, PageHeader, Table, td, th } from "@/components/ui";
+import { ClipboardCheck } from "lucide-react";
+import { Badge, Card, EmptyState, PageHeader, Table, td, th, tr } from "@/components/ui";
+import { QuickReviewButton } from "@/components/quotes/quick-review";
 import { formatDate, formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Approvals" };
@@ -17,11 +19,11 @@ export default async function ApprovalsPage() {
     <>
       <PageHeader
         title="Approvals"
-        description="Quotations submitted by ICT officers awaiting internal procurement approval."
+        description="Quotations submitted by ICT officers awaiting internal procurement approval. Review and decide without leaving this page."
       />
       <Card>
         {pending.length === 0 ? (
-          <EmptyState title="Nothing awaiting approval" description="New quotations submitted for approval will appear here." />
+          <EmptyState icon={ClipboardCheck} title="All caught up" description="New quotations submitted for approval will appear here." />
         ) : (
           <>
             <div className="border-b border-border px-5 py-3 text-sm text-muted">
@@ -42,7 +44,7 @@ export default async function ApprovalsPage() {
               </thead>
               <tbody>
                 {pending.map((q) => (
-                  <tr key={q.id} className="hover:bg-surface-muted/60">
+                  <tr key={q.id} className={tr}>
                     <td className={td}>
                       <Link href={`/quotes/${q.id}`} className="font-medium text-primary hover:underline">
                         {q.reference}
@@ -60,9 +62,7 @@ export default async function ApprovalsPage() {
                       {q.expired ? (
                         <Badge>Expired</Badge>
                       ) : q.canDecide ? (
-                        <LinkButton href={`/quotes/${q.id}`} size="sm">
-                          Review
-                        </LinkButton>
+                        <QuickReviewButton quoteId={q.id} reference={q.reference} />
                       ) : (
                         <Badge tone="neutral" title="You cannot approve a quote you raised">
                           Your request

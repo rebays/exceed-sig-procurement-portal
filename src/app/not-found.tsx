@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="mt-2 max-w-md text-sm text-muted">
         The page doesn&apos;t exist or you don&apos;t have access to it.
       </p>
-      <Link href="/" className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover">
+      <Link href="/" className="mt-6 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
         Back to dashboard
       </Link>
     </main>

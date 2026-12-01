@@ -5,22 +5,29 @@ import { decideQuoteSchema, generateQuoteSchema, quoteIdSchema } from "@/domain/
 import { quoteService } from "@/server/services/quote.service";
 import { createFormAction } from "./kit";
 
+/** Generate a quote from the cart — submitted for approval straight away unless intent=draft. */
 export const generateQuoteAction = createFormAction(
   generateQuoteSchema,
-  (actor, input) => quoteService.createFromCart(actor, input),
-  { permission: "quote:create", redirectTo: (q) => `/quotes/${q.id}?created=1` },
+  (actor, input) =>
+    input.intent === "draft" ? quoteService.createFromCart(actor, input) : quoteService.createFromCartAndSubmit(actor, input),
+  {
+    permission: "quote:create",
+    success: (q) =>
+      q.status === "DRAFT" ? `Draft ${q.reference} saved.` : `Quote ${q.reference} submitted for approval.`,
+    redirectTo: (q) => `/quotes/${q.id}`,
+  },
 );
 
 export const submitQuoteAction = createFormAction(
   quoteIdSchema,
   (actor, input) => quoteService.submit(actor, input.quoteId),
-  { success: "Quote submitted for approval." },
+  { success: (q) => `Quote ${q.reference} submitted for approval.` },
 );
 
 export const cancelQuoteAction = createFormAction(
   quoteIdSchema.extend({ comment: z.string().trim().max(1000).optional() }),
   (actor, input) => quoteService.cancel(actor, input.quoteId, input.comment || undefined),
-  { success: "Quote cancelled." },
+  { success: (q) => `Quote ${q.reference} cancelled.` },
 );
 
 export const decideQuoteAction = createFormAction(
@@ -32,8 +39,9 @@ export const decideQuoteAction = createFormAction(
   },
 );
 
-export const copyQuoteToCartAction = createFormAction(
+/** Adds a past quote's items to the cart at current prices; the client reports added/skipped. */
+export const reorderQuoteAction = createFormAction(
   quoteIdSchema,
-  (actor, input) => quoteService.copyToCart(actor, input.quoteId),
-  { permission: "cart:manage", redirectTo: () => "/cart" },
+  (actor, input) => quoteService.reorder(actor, input.quoteId),
+  { permission: "cart:manage" },
 );

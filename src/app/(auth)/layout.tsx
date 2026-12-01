@@ -3,7 +3,7 @@ import { BrandMark } from "@/components/brand";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-primary p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-brand-hero p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <BrandMark inverted />
         <div className="relative z-10 max-w-md">
           <h2 className="text-3xl font-semibold leading-tight">ICT e-Catalogue &amp; Procurement Portal</h2>
@@ -19,8 +19,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </ul>
         </div>
         <p className="relative z-10 text-xs text-white/60">© {new Date().getFullYear()} Exceed Enterprise Limited · Honiara, Solomon Islands</p>
-        <div aria-hidden className="absolute -bottom-24 -right-24 h-96 w-96 rotate-45 bg-accent/40" />
-        <div aria-hidden className="absolute -bottom-10 right-40 h-2 w-[40rem] rotate-[-45deg] bg-gold/80" />
+        <div aria-hidden className="absolute -bottom-24 -right-24 h-96 w-96 rotate-45 bg-brand-green/40" />
+        <div aria-hidden className="absolute -bottom-10 right-40 h-2 w-[40rem] rotate-[-45deg] bg-brand-gold/80" />
       </aside>
       <main className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-sm">

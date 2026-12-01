@@ -20,7 +20,7 @@ import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from
 import type { decideQuoteSchema, generateQuoteSchema } from "@/domain/schemas";
 import type { QuoteRow } from "@/db/schema";
 import { loadCart } from "./cart.service";
-import { settingsService } from "./settings.service";
+import { settingsService, type PortalSettings } from "./settings.service";
 import { auditService } from "./audit.service";
 import type { Actor } from "@/server/auth/session";
 
@@ -83,61 +83,92 @@ function assertNotExpired(quote: QuoteRow) {
   }
 }
 
+type GenerateQuoteInput = Pick<z.output<typeof generateQuoteSchema>, "title" | "justification" | "costCentre">;
+
+/**
+ * Snapshots the actor's cart into an immutable DRAFT quote and clears the cart,
+ * on the caller's transaction. Shared by "save as draft" and "generate & submit"
+ * so the snapshot rules can't drift apart.
+ */
+async function createDraftFromCart(tx: DbOrTx, actor: Actor, input: GenerateQuoteInput, settings: PortalSettings) {
+  const cart = await loadCart(tx, actor.id, settings.gstBps);
+  if (cart.lines.length === 0) throw new BusinessRuleError("Your cart is empty.");
+  if (cart.hasUnavailable) {
+    throw new BusinessRuleError("Some items are no longer available. Remove them from your cart first.");
+  }
+
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const seq = await sequencesRepo.next(tx, sequenceKey("QT", year));
+  const products = await catalogueRepo.findProductsByIds(
+    tx,
+    cart.lines.map((l) => l.productId),
+  );
+  const specsById = new Map(products.map((p) => [p.id, p.specs]));
+
+  const quote = await quotesRepo.insert(tx, {
+    reference: formatReference("QT", year, seq),
+    createdById: actor.id,
+    status: "DRAFT",
+    title: input.title,
+    justification: input.justification ?? null,
+    costCentre: input.costCentre ?? null,
+    gstBps: settings.gstBps,
+    subtotalCents: cart.totals.subtotalCents,
+    gstCents: cart.totals.gstCents,
+    totalCents: cart.totals.totalCents,
+    validUntil: validUntilFrom(now, settings.quoteValidityDays),
+  });
+
+  await quotesRepo.insertItems(
+    tx,
+    cart.lines.map((l, i) => ({
+      quoteId: quote.id,
+      productId: l.productId,
+      position: i + 1,
+      sku: l.sku,
+      name: l.name,
+      brand: l.brand,
+      specsSnapshot: specsById.get(l.productId) ?? {},
+      unitPriceCents: l.unitPriceCents,
+      quantity: l.quantity,
+      lineTotalCents: l.lineTotalCents,
+    })),
+  );
+  await quotesRepo.insertEvent(tx, { quoteId: quote.id, fromStatus: null, toStatus: "DRAFT", actorId: actor.id });
+  await cartRepo.clear(tx, actor.id);
+  await auditService.record(tx, actor, "quote.create", "quote", quote.id, {
+    reference: quote.reference,
+    totalCents: quote.totalCents,
+    lines: cart.lines.length,
+  });
+  return quote;
+}
+
+export type ReorderResult = {
+  added: { name: string; quantity: number }[];
+  skipped: { name: string; reason: "unavailable" | "out_of_stock" }[];
+};
+
 export const quoteService = {
   /** Snapshots the cart into an immutable DRAFT quote and clears the cart. */
-  async createFromCart(actor: Actor, input: z.output<typeof generateQuoteSchema>) {
+  async createFromCart(actor: Actor, input: GenerateQuoteInput) {
     assertCan(actor, "quote:create");
     const settings = await settingsService.get();
+    return db.transaction((tx) => createDraftFromCart(tx, actor, input, settings));
+  },
 
+  /**
+   * One-step "generate & submit for approval". All-or-nothing: if anything
+   * fails, no quote is created, no reference number is used and the cart is
+   * left untouched. History and audit match the two-step flow exactly.
+   */
+  async createFromCartAndSubmit(actor: Actor, input: GenerateQuoteInput) {
+    assertCan(actor, "quote:create");
+    const settings = await settingsService.get();
     return db.transaction(async (tx) => {
-      const cart = await loadCart(tx, actor.id, settings.gstBps);
-      if (cart.lines.length === 0) throw new BusinessRuleError("Your cart is empty.");
-      if (cart.hasUnavailable) {
-        throw new BusinessRuleError("Some items are no longer available. Remove them from your cart first.");
-      }
-
-      const now = new Date();
-      const year = now.getUTCFullYear();
-      const seq = await sequencesRepo.next(tx, sequenceKey("QT", year));
-      const products = await Promise.all(cart.lines.map((l) => catalogueRepo.findProductById(tx, l.productId)));
-
-      const quote = await quotesRepo.insert(tx, {
-        reference: formatReference("QT", year, seq),
-        createdById: actor.id,
-        status: "DRAFT",
-        title: input.title,
-        justification: input.justification ?? null,
-        costCentre: input.costCentre ?? null,
-        gstBps: settings.gstBps,
-        subtotalCents: cart.totals.subtotalCents,
-        gstCents: cart.totals.gstCents,
-        totalCents: cart.totals.totalCents,
-        validUntil: validUntilFrom(now, settings.quoteValidityDays),
-      });
-
-      await quotesRepo.insertItems(
-        tx,
-        cart.lines.map((l, i) => ({
-          quoteId: quote.id,
-          productId: l.productId,
-          position: i + 1,
-          sku: l.sku,
-          name: l.name,
-          brand: l.brand,
-          specsSnapshot: products[i]?.specs ?? {},
-          unitPriceCents: l.unitPriceCents,
-          quantity: l.quantity,
-          lineTotalCents: l.lineTotalCents,
-        })),
-      );
-      await quotesRepo.insertEvent(tx, { quoteId: quote.id, fromStatus: null, toStatus: "DRAFT", actorId: actor.id });
-      await cartRepo.clear(tx, actor.id);
-      await auditService.record(tx, actor, "quote.create", "quote", quote.id, {
-        reference: quote.reference,
-        totalCents: quote.totalCents,
-        lines: cart.lines.length,
-      });
-      return quote;
+      const draft = await createDraftFromCart(tx, actor, input, settings);
+      return transitionQuote(tx, actor, draft, "SUBMIT", { submittedAt: new Date() });
     });
   },
 
@@ -184,7 +215,7 @@ export const quoteService = {
         cancel: owner && quoteMachine.can(quote.status, "CANCEL"),
         decide: quote.status === "PENDING_APPROVAL" && canDecideQuote(actor, quote),
         convert: owner && can(actor.role, "order:submit") && quoteMachine.can(quote.status, "CONVERT"),
-        copyToCart: can(actor.role, "cart:manage"),
+        reorder: can(actor.role, "cart:manage"),
       },
     };
   },
@@ -229,25 +260,36 @@ export const quoteService = {
     });
   },
 
-  /** Re-adds a quote's (still active) products to the actor's cart at current prices. */
-  async copyToCart(actor: Actor, quoteId: string) {
+  /**
+   * "Reorder": adds a quote's items to the actor's cart at *current* prices
+   * (on top of anything already in the cart). Items that are no longer sold or
+   * are out of stock are skipped and reported back by name.
+   */
+  async reorder(actor: Actor, quoteId: string): Promise<ReorderResult> {
     assertCan(actor, "cart:manage");
     const quote = await quotesRepo.findById(db, quoteId);
     if (!quote) throw new NotFoundError("Quote");
     assertCanViewQuote(actor, quote);
-    const items = await quotesRepo.findItems(db, quoteId);
-    let added = 0;
-    let skipped = 0;
-    for (const item of items) {
-      const product = item.productId ? await catalogueRepo.findProductById(db, item.productId) : undefined;
-      if (!product || !product.isActive || product.availability === "OUT_OF_STOCK") {
-        skipped++;
-        continue;
+
+    return db.transaction(async (tx) => {
+      const items = await quotesRepo.findItems(tx, quoteId);
+      const ids = items.map((i) => i.productId).filter((id): id is string => Boolean(id));
+      const products = new Map((await catalogueRepo.findProductsByIds(tx, ids)).map((p) => [p.id, p]));
+      const result: ReorderResult = { added: [], skipped: [] };
+
+      for (const item of items) {
+        const product = item.productId ? products.get(item.productId) : undefined;
+        if (!product || !product.isActive) {
+          result.skipped.push({ name: item.name, reason: "unavailable" });
+        } else if (product.availability === "OUT_OF_STOCK") {
+          result.skipped.push({ name: item.name, reason: "out_of_stock" });
+        } else {
+          await cartRepo.add(tx, actor.id, product.id, item.quantity);
+          result.added.push({ name: product.name, quantity: item.quantity });
+        }
       }
-      await cartRepo.add(db, actor.id, product.id, item.quantity);
-      added++;
-    }
-    return { added, skipped };
+      return result;
+    });
   },
 
   /** Data for the PDF document (authorisation enforced). */

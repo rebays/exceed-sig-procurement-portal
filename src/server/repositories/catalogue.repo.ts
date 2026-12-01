@@ -69,6 +69,11 @@ export const catalogueRepo = {
     return db.query.products.findFirst({ where: eq(products.id, id), with: { category: true } });
   },
 
+  findProductsByIds(db: DbOrTx, ids: string[]) {
+    if (ids.length === 0) return Promise.resolve([]);
+    return db.select().from(products).where(inArray(products.id, ids));
+  },
+
   findProductsBySkus(db: DbOrTx, skus: string[]) {
     if (skus.length === 0) return Promise.resolve([]);
     return db.select().from(products).where(inArray(products.sku, skus));

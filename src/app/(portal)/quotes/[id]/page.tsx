@@ -6,29 +6,25 @@ import { orNotFound } from "@/server/page-helpers";
 import { QUOTE_STATUS_LABEL } from "@/domain/quote-state";
 import { ORDER_STATUS_LABEL } from "@/domain/order-state";
 import { formatMoney } from "@/domain/money";
-import { Alert, Card, CardHeader, LinkButton, PageHeader, Table, td, th } from "@/components/ui";
-import { QuoteStatusBadge, Timeline } from "@/components/status";
+import { AlertTriangle, CircleX, Download, FileText, History, PackageCheck } from "lucide-react";
+import { Alert, BackLink, Card, CardHeader, LinkButton, PageHeader, Table, td, th } from "@/components/ui";
+import { QuoteProgress, QuoteStatusBadge, Timeline } from "@/components/status";
+import { ReorderButton } from "@/components/quotes/reorder-button";
 import { TotalsPanel } from "@/components/totals";
-import { formatDate, formatDateTime, param } from "@/lib/utils";
-import { CancelQuoteForm, CopyToCartForm, DecisionForm, SubmitForApprovalForm, SubmitOrderForm } from "./quote-actions";
+import { formatDate, formatDateTime } from "@/lib/utils";
+import { CancelQuoteForm, DecisionForm, SubmitForApprovalForm, SubmitOrderForm } from "./quote-actions";
 
 export const metadata: Metadata = { title: "Quote" };
 
-export default async function QuoteDetailPage({ params, searchParams }: PageProps<"/quotes/[id]">) {
+export default async function QuoteDetailPage({ params }: PageProps<"/quotes/[id]">) {
   const actor = await requirePageActor();
   const { id } = await params;
-  const sp = await searchParams;
   const { quote, permissions } = await orNotFound(quoteService.get(actor, id));
-  const justCreated = param(sp.created) === "1";
 
   return (
     <>
       <PageHeader
-        eyebrow={
-          <Link href="/quotes" className="hover:underline">
-            ← Quotations
-          </Link>
-        }
+        eyebrow={<BackLink href="/quotes">Quotations</BackLink>}
         title={
           <span className="flex flex-wrap items-center gap-3">
             {quote.reference} <QuoteStatusBadge status={quote.status} />
@@ -36,30 +32,31 @@ export default async function QuoteDetailPage({ params, searchParams }: PageProp
         }
         description={quote.title}
         actions={
-          <LinkButton href={`/api/quotes/${quote.id}/pdf`} variant="outline" target="_blank" prefetch={false}>
-            Download PDF
-          </LinkButton>
+          <>
+            {permissions.reorder && <ReorderButton quoteId={quote.id} size="md" />}
+            <LinkButton href={`/api/quotes/${quote.id}/pdf`} variant="outline" target="_blank" prefetch={false}>
+              <Download aria-hidden /> PDF
+            </LinkButton>
+          </>
         }
       />
 
-      {justCreated && (
-        <Alert tone="success" className="mb-6" title="Quote generated">
-          Prices are now locked until {formatDate(quote.validUntil)}. Download the PDF for your records or submit it for
-          approval.
-        </Alert>
-      )}
+      <Card className="mb-6 px-5 py-4">
+        <QuoteProgress status={quote.status} />
+      </Card>
+
       {quote.status === "REJECTED" && (
-        <Alert tone="danger" className="mb-6" title={`Rejected by ${quote.decidedBy?.name ?? "approver"}`}>
+        <Alert tone="danger" icon={CircleX} className="mb-6" title={`Rejected by ${quote.decidedBy?.name ?? "approver"}`}>
           {quote.decisionComment}
         </Alert>
       )}
       {quote.status === "EXPIRED" && (
-        <Alert tone="warning" className="mb-6" title="This quote has expired">
-          Copy the items to your cart to generate a new quote at current prices.
+        <Alert tone="warning" icon={AlertTriangle} className="mb-6" title="This quote has expired">
+          Use Reorder to put the items back in your cart and generate a new quote at current prices.
         </Alert>
       )}
       {quote.order && (
-        <Alert tone="info" className="mb-6" title={`Purchase order ${quote.order.reference}`}>
+        <Alert tone="info" icon={PackageCheck} className="mb-6" title={`Purchase order ${quote.order.reference}`}>
           Status: {ORDER_STATUS_LABEL[quote.order.status]} ·{" "}
           <Link href={`/orders/${quote.order.id}`} className="font-medium underline">
             Track order
@@ -70,7 +67,7 @@ export default async function QuoteDetailPage({ params, searchParams }: PageProp
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Quoted items" description="Prices are a snapshot taken when the quote was generated." />
+            <CardHeader icon={FileText} title="Quoted items" description="Prices are a snapshot taken when the quote was generated." />
             <Table>
               <thead>
                 <tr>
@@ -126,7 +123,7 @@ export default async function QuoteDetailPage({ params, searchParams }: PageProp
           )}
 
           <Card>
-            <CardHeader title="History" />
+            <CardHeader icon={History} title="History" />
             <div className="p-5">
               <Timeline
                 events={quote.events.map((e) => ({
@@ -142,9 +139,10 @@ export default async function QuoteDetailPage({ params, searchParams }: PageProp
           </Card>
         </div>
 
-        <aside className="space-y-6">
+        {/* On small screens the action panel comes first so it is never missed. */}
+        <aside className="order-first space-y-6 lg:order-none">
           {(permissions.submit || permissions.decide || permissions.convert) && (
-            <Card className="border-primary/30">
+            <Card className="border-primary-soft-border ring-4 ring-primary-soft">
               <CardHeader title={permissions.decide ? "Approval decision" : "Next step"} />
               <div className="space-y-4 p-5">
                 {permissions.submit && <SubmitForApprovalForm quoteId={quote.id} />}
@@ -177,12 +175,9 @@ export default async function QuoteDetailPage({ params, searchParams }: PageProp
             </dl>
           </Card>
 
-          {(permissions.copyToCart || permissions.cancel) && (
-            <Card>
-              <div className="space-y-4 p-5">
-                {permissions.copyToCart && <CopyToCartForm quoteId={quote.id} />}
-                {permissions.cancel && <CancelQuoteForm quoteId={quote.id} />}
-              </div>
+          {permissions.cancel && (
+            <Card className="p-5">
+              <CancelQuoteForm quoteId={quote.id} />
             </Card>
           )}
         </aside>
