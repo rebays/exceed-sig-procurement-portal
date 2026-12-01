@@ -16,6 +16,7 @@ A secure web portal built by **Exceed Enterprise Limited** for the **Solomon Isl
 | Order submission & tracking | An approved quote becomes an `ORD-YYYY-NNNN` purchase order. Exceed admins move it through Submitted → Processing → Ordered from Harvey Norman → Shipped → Delivered (or Cancelled), with a full timeline. |
 | Fast quoting | Quantity steppers on catalogue cards, a slide-out cart drawer on every page, auto-suggested quote titles, one-click **Generate & submit for approval** (or save as draft) and **Reorder** from any past quote |
 | Modern interface | Floating collapsible sidebar, Ctrl+K command palette (search products, quotes, orders), light/dark/system themes, toast notifications, approver quick-review panel, one-click "next step" order fulfilment |
+| Email notifications | New order → Exceed administrators; every fulfilment step → the requesting officer; quote submitted → approving officers; approved/rejected → the officer. Delivered via SMTP with a database outbox and automatic retries (see below) |
 | Accountability | Append-only audit log of sign-ins, catalogue, user, settings, quote and order changes (`/admin/audit`). |
 
 ### Roles
@@ -58,8 +59,30 @@ For local testing, set `SEED_DEMO_USERS=true` and choose a `SEED_PASSWORD` in `.
 | `AUTH_SECRET` | Secret for signing session tokens (`npx auth secret`) |
 | `AUTH_TRUST_HOST` | `true` when not hosted on Vercel |
 | `ALLOWED_EMAIL_DOMAINS` | Initial allow-list, seeded into settings (editable in `/admin/settings`) |
+| `APP_URL` | Public URL of the portal, used in email links |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Outgoing mail server for notifications |
+| `EMAIL_TRANSPORT` | `console` to log emails instead of sending (testing) |
+| `CRON_SECRET` | Secret for the `/api/cron/email` retry endpoint |
 | `SEED_DEMO_USERS` | `true` to create the demo accounts (local testing only) |
 | `SEED_PASSWORD` | Password for the demo accounts |
+
+## Email notifications
+
+| Event | Recipients |
+|---|---|
+| Quote submitted for approval | All active Approving Officers (except the requester) |
+| Quote approved / rejected | The requesting officer (with the approver's comment or reason) |
+| Purchase order submitted | All active Exceed Administrators |
+| Order processing / ordered from Harvey Norman / shipped / delivered / cancelled | The requesting officer (with supplier ref, tracking number or reason) |
+
+**How delivery works.** Emails are written to the `email_outbox` table in the same database transaction as the change, so a notification can never be lost or sent for a change that was rolled back. They are sent straight after the request completes; if the mail server is unavailable they are retried after 1, 5, 15, 60 and 360 minutes, then marked *Failed*. Administrators can see every email and retry failed ones under **Administration → Email log**.
+
+**Setup.** Add your SMTP details to the environment (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `APP_URL`). For Microsoft 365 use `smtp.office365.com`, port 587, with a mailbox that has SMTP AUTH enabled. Until SMTP is configured, notifications are queued but not sent, and go out automatically once it is. For local testing set `EMAIL_TRANSPORT=console` to print emails to the server log.
+
+**Retries when the portal is idle.** Retries also run whenever someone uses the portal. To guarantee them, schedule one of these every 5 minutes:
+
+- `GET /api/cron/email` with header `Authorization: Bearer $CRON_SECRET` (set `CRON_SECRET`; Vercel Cron sends this automatically), or
+- `npm run email:process` (e.g. Windows Task Scheduler or cron).
 
 ## Scripts
 
@@ -71,6 +94,7 @@ For local testing, set `SEED_DEMO_USERS=true` and choose a `SEED_PASSWORD` in `.
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:seed` | Idempotent seed |
 | `npm run user:create` | Create or reset a user from the CLI |
+| `npm run email:process` | Send queued notification emails and due retries |
 
 ## Architecture
 

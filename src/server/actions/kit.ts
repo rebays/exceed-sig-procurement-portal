@@ -2,10 +2,12 @@ import "server-only";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { AppError, type ErrorCode } from "@/domain/errors";
 import { can, type Permission } from "@/domain/roles";
 import { requireActor, type Actor } from "@/server/auth/session";
+import { emailService } from "@/server/services/email.service";
 
 export type ActionResult<T = unknown> =
   | { ok: true; data: T; message?: string }
@@ -64,6 +66,8 @@ async function run<S extends z.ZodType, R>(
     const data = await handler(actor, parsed.data);
     // Every page in the portal is per-user and dynamic; refresh the whole tree.
     revalidatePath("/", "layout");
+    // Deliver any notification emails this change queued, without delaying the response.
+    after(() => emailService.processDue().catch((e) => console.error("[email] worker error", e)));
     const message = typeof opts.success === "function" ? opts.success(data) : opts.success;
     redirectUrl = opts.redirectTo?.(data);
     result = { ok: true, data, message };

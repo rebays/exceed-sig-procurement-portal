@@ -12,6 +12,7 @@ import { ConflictError, InvalidTransitionError, NotFoundError, ValidationError }
 import type { advanceOrderSchema, submitOrderSchema } from "@/domain/schemas";
 import { quoteTransitions } from "./quote.service";
 import { auditService } from "./audit.service";
+import { notificationService } from "./notification.service";
 import type { Actor } from "@/server/auth/session";
 
 export const ORDER_PAGE_SIZE = 20;
@@ -35,7 +36,7 @@ export const orderService = {
       quote = await quoteTransitions.expireIfDue(tx, quote);
       quoteTransitions.assertNotExpired(quote);
 
-      await quoteTransitions.transitionQuote(tx, actor, quote, "CONVERT", {}, "Purchase order submitted");
+      const converted = await quoteTransitions.transitionQuote(tx, actor, quote, "CONVERT", {}, "Purchase order submitted");
 
       const year = new Date().getUTCFullYear();
       const seq = await sequencesRepo.next(tx, sequenceKey("ORD", year));
@@ -60,6 +61,7 @@ export const orderService = {
         quoteReference: quote.reference,
         totalCents: order.totalCents,
       });
+      await notificationService.orderSubmitted(tx, order, converted);
       return order;
     });
   },
@@ -99,6 +101,8 @@ export const orderService = {
         from: order.status,
         to: input.toStatus,
       });
+      const quote = await quotesRepo.findById(tx, updated.quoteId);
+      await notificationService.orderStatusChanged(tx, updated, quote?.title ?? updated.reference, input.toStatus, input.note ?? null);
       return updated;
     });
   },

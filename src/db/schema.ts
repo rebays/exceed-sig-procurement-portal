@@ -25,6 +25,7 @@ export const roleEnum = pgEnum("role", ROLES);
 export const quoteStatusEnum = pgEnum("quote_status", QUOTE_STATUSES);
 export const orderStatusEnum = pgEnum("order_status", ORDER_STATUSES);
 export const availabilityEnum = pgEnum("availability", AVAILABILITY);
+export const emailStatusEnum = pgEnum("email_status", ["PENDING", "SENDING", "SENT", "FAILED"]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -245,6 +246,34 @@ export const auditLog = pgTable(
   (t) => [index("audit_at_idx").on(t.at), index("audit_entity_idx").on(t.entityType, t.entityId)],
 );
 
+// ---------- Email outbox ----------
+/**
+ * Transactional outbox: notification emails are inserted in the same database
+ * transaction as the change they describe, then delivered (and retried) by
+ * the email worker. An email is never lost because the mail server was down.
+ */
+export const emailOutbox = pgTable(
+  "email_outbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    toEmail: text("to_email").notNull(),
+    toName: text("to_name"),
+    subject: text("subject").notNull(),
+    html: text("html").notNull(),
+    text: text("text").notNull(),
+    event: text("event").notNull(),
+    entityType: text("entity_type"),
+    entityId: text("entity_id"),
+    status: emailStatusEnum("status").notNull().default("PENDING"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("email_outbox_due_idx").on(t.status, t.nextAttemptAt), index("email_outbox_created_idx").on(t.createdAt)],
+);
+
 // ---------- Relations ----------
 export const usersRelations = relations(users, ({ many }) => ({
   quotes: many(quotes, { relationName: "quoteCreator" }),
@@ -301,3 +330,4 @@ export type CategoryRow = typeof categories.$inferSelect;
 export type QuoteRow = typeof quotes.$inferSelect;
 export type QuoteItemRow = typeof quoteItems.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
+export type EmailOutboxRow = typeof emailOutbox.$inferSelect;

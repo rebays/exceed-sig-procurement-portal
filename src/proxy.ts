@@ -11,6 +11,6 @@ const { auth } = NextAuth(authConfig);
 export default auth;
 
 export const config = {
-  // Everything except Auth.js endpoints, Next internals and static assets.
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|images/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|csv)$).*)"],
+  // Everything except Auth.js endpoints, the secret-protected cron endpoint, Next internals and static assets.
+  matcher: ["/((?!api/auth|api/cron|_next/static|_next/image|favicon.ico|images/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|csv)$).*)"],
 };

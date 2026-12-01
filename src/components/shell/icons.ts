@@ -4,6 +4,7 @@ import {
   FileText,
   FolderTree,
   LayoutDashboard,
+  Mail,
   Package,
   ScrollText,
   Settings,
@@ -27,5 +28,6 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   import: FileSpreadsheet,
   users: Users,
   settings: Settings,
+  emails: Mail,
   audit: ScrollText,
 };

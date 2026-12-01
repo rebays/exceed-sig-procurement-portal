@@ -14,6 +14,7 @@ import { catalogueService } from "@/server/services/catalogue.service";
 import { importService, MAX_IMPORT_BYTES } from "@/server/services/import.service";
 import { userService } from "@/server/services/user.service";
 import { settingsService } from "@/server/services/settings.service";
+import { emailService } from "@/server/services/email.service";
 import { createFormAction } from "./kit";
 
 // ---------- Catalogue ----------
@@ -91,6 +92,13 @@ export const resetPasswordAction = createFormAction(
     return null;
   },
   { permission: "user:manage", success: "Temporary password set. The user must change it at next sign-in." },
+);
+
+// ---------- Email notifications ----------
+export const retryEmailAction = createFormAction(
+  z.object({ id: z.uuid() }),
+  (actor, input) => emailService.retry(actor, input.id),
+  { permission: "settings:manage", success: (e) => `Email to ${e.toEmail} queued for another attempt.` },
 );
 
 // ---------- Settings ----------

@@ -13,6 +13,7 @@ export type NavIcon =
   | "import"
   | "users"
   | "settings"
+  | "emails"
   | "audit";
 
 export type NavItem = {
@@ -64,6 +65,7 @@ export function buildNav(role: Role, counts: { cartUnits: number; approvals: num
         { href: "/admin/import", label: "CSV import", icon: "import" },
         ...(can(role, "user:manage") ? [{ href: "/admin/users", label: "Users", icon: "users" as const }] : []),
         ...(can(role, "settings:manage") ? [{ href: "/admin/settings", label: "Settings", icon: "settings" as const }] : []),
+        ...(can(role, "settings:manage") ? [{ href: "/admin/emails", label: "Email log", icon: "emails" as const }] : []),
         ...(can(role, "audit:read") ? [{ href: "/admin/audit", label: "Audit log", icon: "audit" as const }] : []),
       ],
     });

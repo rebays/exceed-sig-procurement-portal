@@ -22,6 +22,7 @@ import type { QuoteRow } from "@/db/schema";
 import { loadCart } from "./cart.service";
 import { settingsService, type PortalSettings } from "./settings.service";
 import { auditService } from "./audit.service";
+import { notificationService } from "./notification.service";
 import type { Actor } from "@/server/auth/session";
 
 export const QUOTE_PAGE_SIZE = 20;
@@ -56,6 +57,9 @@ async function transitionQuote(
     to,
     ...(comment && { comment }),
   });
+  // Email notifications are queued in the same transaction (outbox).
+  if (action === "SUBMIT") await notificationService.quoteSubmitted(tx, updated);
+  if ((action === "APPROVE" || action === "REJECT") && actor) await notificationService.quoteDecided(tx, updated, actor.name);
   return updated;
 }
 
