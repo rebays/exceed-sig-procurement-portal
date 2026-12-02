@@ -42,7 +42,7 @@ async function main() {
     shortDescription: p.shortDescription,
     description: `${p.shortDescription}\n\nSupplied through Harvey Norman Solomon Islands. Pricing is indicative and confirmed at the time of order.`,
     specs: p.specs,
-    imageUrl: `/images/products/${imageBySlug.get(p.category)}.svg`,
+    imageUrl: p.photo ? `/images/products/photos/${p.photo}.webp` : `/images/products/${imageBySlug.get(p.category)}.svg`,
     unitPriceCents: Math.round(p.price * 100),
     availability: p.availability ?? ("IN_STOCK" as const),
     isActive: true,
